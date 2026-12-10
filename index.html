@@ -262,14 +262,27 @@ var Confete = (function () {
 /* Página hospedada fora do Google: fala com o Apps Script por fetch, sem usar a conta Google do celular */
 var API_SORTEIO = "https://script.google.com/macros/s/AKfycbw8tEnNJF7a-aWuaAj3ybQlfNRzW3gTnOwXfq2gdk-ViAWal8r1BElNd0EdsWI4DGCyqg/exec";
 var FORM_RESERVA = "https://forms.gle/WSGBWUZEmvdBisj19";
-function servidor(fn, arg) {
+/*
+ * Com muita gente se inscrevendo ao mesmo tempo, o servidor pode pedir para tentar de novo
+ * (ou a conexão pode falhar). A página tenta sozinha, com espera crescente, por até ~2 minutos.
+ * aoTentar(n) avisa a tela a cada nova tentativa. A resposta ganha "tentativas" = nº de reenvios.
+ */
+function servidor(fn, arg, aoTentar) {
   var corpo = fn === 'api_inscrever' ? Object.assign({ acao: 'inscrever' }, arg) : { acao: 'config' };
+  var maxTentativas = fn === 'api_inscrever' ? 12 : 4;
+  var espera = function (n) { return Math.min(1000 * Math.pow(1.6, n), 9000) + Math.random() * 2500; };
   var tentar = function (n) {
+    var deNovo = function (e) {
+      if (n + 1 >= maxTentativas) throw e || new Error('Sem resposta');
+      if (aoTentar) aoTentar(n + 1);
+      return new Promise(function (ok) { setTimeout(ok, espera(n)); }).then(function () { return tentar(n + 1); });
+    };
     return fetch(API_SORTEIO, { method: 'POST', body: JSON.stringify(corpo), credentials: 'omit', redirect: 'follow' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .catch(function (e) { if (n > 0) return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return tentar(n - 1); }); throw e; });
+      .then(function (j) { if (j && j.tentarDeNovo) return deNovo(new Error(j.msg)); j.tentativas = n; return j; },
+            function (e) { return deNovo(e); });
   };
-  return tentar(fn === 'api_inscrever' ? 1 : 2);
+  return tentar(0);
 }
 </script>
 
@@ -350,15 +363,22 @@ function servidor(fn, arg) {
     if (enviando || !validar()) return;
     enviando = true;
     var btn = this; btn.disabled = true; btn.textContent = 'Enviando…';
-    servidor('api_inscrever', {
+    var dados = {
       nome: document.getElementById('nome').value,
       cpf: cpfDigitos(document.getElementById('cpf').value),
       unidade: unidadeSel
+    };
+    servidor('api_inscrever', dados, function (n) {
+      btn.textContent = 'Muita gente ao mesmo tempo… aguarde';
     }).then(function (r) {
+      // Reenvio automático: se a 1ª tentativa já tinha gravado, o CPF aparece como "já inscrito" — é a própria pessoa.
+      if (!r.ok && r.tentativas > 0 && r.duplicado && r.campo === 'cpf') {
+        r = { ok: true, nome: dados.nome.trim().replace(/\s+/g, ' '), unidade: unidadeSel, id: null };
+      }
       if (r.ok) {
         document.getElementById('okNome').textContent = r.nome;
         document.getElementById('okUni').textContent = r.unidade;
-        document.getElementById('okNum').textContent = '#' + String(r.id).padStart(3, '0');
+        document.getElementById('okNum').textContent = r.id ? '#' + String(r.id).padStart(3, '0') : '✓';
         mostrar('tOk');
         window.scrollTo(0, 0);
         setTimeout(function () { Confete.chuva(90); }, 300);
