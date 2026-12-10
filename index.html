@@ -209,7 +209,7 @@ var Som = (function () {
 /* ===== Confete em canvas ===== */
 var Confete = (function () {
   var cv, cx, pecas = [], rodando = false;
-  var CORES = ['#00817B', '#2FB3AC', '#013f3c', '#939283', '#FFFFFF', '#FFFFFF', '#BFEDE9'];
+  var CORES = ['#00817B', '#2FB3AC', '#FFFFFF', '#FFFFFF', '#d0142c', '#d0142c', '#f5c542', '#f5c542', '#939283'];
   function prep() {
     if (cv) return;
     cv = document.createElement('canvas');
@@ -270,7 +270,10 @@ var Natal = (function () {
   var DEFS =
     '<radialGradient id="nbTeal" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#5fd0c9"/><stop offset=".45" stop-color="#00817B"/><stop offset="1" stop-color="#013f3c"/></radialGradient>' +
     '<radialGradient id="nbBranco" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#eef5f4"/><stop offset="1" stop-color="#b7c9c7"/></radialGradient>' +
-    '<radialGradient id="nbCinza" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#f7f7f2"/><stop offset=".5" stop-color="#b9b8aa"/><stop offset="1" stop-color="#6f6e63"/></radialGradient>';
+    '<radialGradient id="nbCinza" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#f7f7f2"/><stop offset=".5" stop-color="#b9b8aa"/><stop offset="1" stop-color="#6f6e63"/></radialGradient>' +
+    '<radialGradient id="nbVermelho" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ff7a7a"/><stop offset=".45" stop-color="#d0142c"/><stop offset="1" stop-color="#6e0715"/></radialGradient>' +
+    '<radialGradient id="nbOuro" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#f2c14e"/><stop offset="1" stop-color="#9a6b12"/></radialGradient>' +
+    '<linearGradient id="nbEstrela" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".55" stop-color="#f5c542"/><stop offset="1" stop-color="#c98d16"/></linearGradient>';
 
   /** Floco de neve (SVG) com 6 braços. */
   function floco(x, y, tam, cor, op, giro) {
@@ -292,7 +295,7 @@ var Natal = (function () {
   /** Bola de Natal pendurada em (x, yGancho), com fio de comprimento "fio". */
   function bola(x, yGancho, fio, raio, tipo) {
     var id = 'nc' + (++seq), cy = yGancho + fio + raio * 1.15;
-    var grad = tipo === 'teal' ? 'nbTeal' : tipo === 'cinza' ? 'nbCinza' : 'nbBranco';
+    var grad = { teal: 'nbTeal', cinza: 'nbCinza', vermelho: 'nbVermelho', ouro: 'nbOuro' }[tipo] || 'nbBranco';
     var s = '<line x1="' + f(x) + '" y1="' + f(yGancho) + '" x2="' + f(x) + '" y2="' + f(cy - raio) + '" stroke="#939283" stroke-width="1.4"/>';
     s += '<rect x="' + f(x - raio * 0.28) + '" y="' + f(cy - raio * 1.18) + '" width="' + f(raio * 0.56) + '" height="' + f(raio * 0.32) + '" rx="' + f(raio * 0.08) + '" fill="#939283"/>';
     s += '<circle cx="' + f(x) + '" cy="' + f(cy) + '" r="' + f(raio) + '" fill="url(#' + grad + ')"/>';
@@ -306,6 +309,10 @@ var Natal = (function () {
       s += '<rect x="' + f(x - raio) + '" y="' + f(cy - raio * 0.1) + '" width="' + f(raio * 2) + '" height="' + f(raio * 0.2) + '" fill="#ffffff" opacity=".85"/>';
       s += floco(x, cy + raio * 0.48, raio * 0.22, '#fff', 0.9);
       s += floco(x, cy - raio * 0.5, raio * 0.22, '#fff', 0.9);
+    } else if (tipo === 'vermelho') {
+      s += '<rect x="' + f(x - raio) + '" y="' + f(cy - raio * 0.08) + '" width="' + f(raio * 2) + '" height="' + f(raio * 0.16) + '" fill="#f5c542"/>';
+    } else if (tipo === 'ouro') {
+      s += floco(x, cy, raio * 0.42, '#ffffff', 0.85);
     } else {
       s += '<rect x="' + f(x - raio) + '" y="' + f(cy - raio * 0.32) + '" width="' + f(raio * 2) + '" height="' + f(raio * 0.12) + '" fill="#00817B"/>';
       s += '<rect x="' + f(x - raio) + '" y="' + f(cy + raio * 0.2) + '" width="' + f(raio * 2) + '" height="' + f(raio * 0.12) + '" fill="#00817B"/>';
@@ -357,7 +364,7 @@ var Natal = (function () {
     var vaos = opts.vaos || Math.max(2, Math.round(W / 330));
     var y0 = opts.y == null ? 4 : opts.y, flecha = opts.flecha || 34, ag = opts.agulha || 16;
     var raio = opts.raio || 15, passo = W / vaos;
-    var tipos = ['teal', 'branco', 'cinza'];
+    var tipos = ['vermelho', 'branco', 'ouro', 'vermelho', 'teal', 'vermelho', 'cinza'];
     var verde = '', enfeite = '', maxY = 0;
     for (var v = 0; v < vaos; v++) {
       var pts = [];
@@ -369,15 +376,15 @@ var Natal = (function () {
       // bolas penduradas no meio do vão
       var xm = (v + 0.5) * passo, ym = y0 + flecha;
       var fio = (v % 2 ? 0.9 : 0.35) * raio * 2.2 + ag * 0.4;
-      enfeite += bola(xm, ym, fio, raio, tipos[v % 3]);
-      enfeite += bola(xm - passo * 0.2, y0 + flecha * 0.62, ag * 0.5, raio * 0.62, tipos[(v + 1) % 3]);
-      enfeite += bola(xm + passo * 0.2, y0 + flecha * 0.62, ag * 0.5, raio * 0.62, tipos[(v + 2) % 3]);
+      enfeite += bola(xm, ym, fio, raio, ['vermelho', 'ouro', 'vermelho', 'branco', 'vermelho', 'teal'][v % 6]);
+      enfeite += bola(xm - passo * 0.2, y0 + flecha * 0.62, ag * 0.5, raio * 0.62, tipos[(v * 3 + 1) % tipos.length]);
+      enfeite += bola(xm + passo * 0.2, y0 + flecha * 0.62, ag * 0.5, raio * 0.62, tipos[(v * 3 + 2) % tipos.length]);
       maxY = Math.max(maxY, ym + fio + raio * 2.5);
     }
     // cachos nos ganchos: estrela branca
     for (var g = 0; g <= vaos; g++) {
       verde += ramos([[g * passo - ag, y0], [g * passo + ag, y0]], ag * 1.15, 3);
-      enfeite += estrela(g * passo, y0 + ag * 0.2, ag * 0.75, '#ffffff', 0.95);
+      enfeite += estrela(g * passo, y0 + ag * 0.2, ag * 0.85, 'url(#nbEstrela)', 1);
     }
     var H = Math.ceil(maxY + 4);
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="display:block;overflow:visible">' +
@@ -388,9 +395,10 @@ var Natal = (function () {
   function flocos(W, H, qtd, tamMin, tamMax, op) {
     var s = '';
     for (var i = 0; i < qtd; i++) {
-      s += floco(r(0, W), r(0, H), r(tamMin, tamMax), '#fff', r(op * 0.5, op), r(0, 1));
+      if (i % 3 === 2) s += estrela(r(0, W), r(0, H), r(tamMin, tamMax) * 0.55, 'url(#nbEstrela)', Math.min(1, op * 3));
+      else s += floco(r(0, W), r(0, H), r(tamMin, tamMax), '#fff', r(op * 0.5, op), r(0, 1));
     }
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="display:block">' + s + '</svg>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="display:block"><defs>' + DEFS + '</defs>' + s + '</svg>';
   }
 
   /** Montes de neve (ondas brancas) para a base de uma área. */
