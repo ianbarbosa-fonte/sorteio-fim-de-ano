@@ -16,13 +16,15 @@ var LOGO_PREV = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA4QAAADVCAMAAAA4q
   :root { --teal:#00817B; --teal-esc:#005f5a; --cinza:#939283; --fundo:#eef0ee; --texto:#333; --sec:#777; --erro:#c0392b; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { margin:0; background:var(--fundo); font-family:Arial,Helvetica,sans-serif; color:var(--texto); }
-  .faixa { height:150px; background:linear-gradient(135deg,var(--teal-esc),var(--teal) 60%,#2FB3AC); position:relative; overflow:hidden; }
+  .faixa { height:178px; background:linear-gradient(135deg,var(--teal-esc),var(--teal) 60%,#2FB3AC); position:relative; overflow:hidden; }
   .faixa::after { content:''; position:absolute; inset:0; background:
       radial-gradient(circle at 15% 30%,rgba(255,255,255,.18) 0 3px,transparent 4px),
       radial-gradient(circle at 70% 20%,rgba(255,255,255,.22) 0 2px,transparent 3px),
       radial-gradient(circle at 85% 70%,rgba(255,255,255,.15) 0 4px,transparent 5px),
       radial-gradient(circle at 35% 75%,rgba(255,255,255,.2) 0 2px,transparent 3px); }
-  .faixa h1 { position:relative; z-index:1; margin:0; padding:26px 20px 0; color:#fff; font-size:15px; letter-spacing:3px; text-transform:uppercase; text-align:center; font-weight:700; opacity:.9; }
+  .faixa .natal-fl, .faixa .natal-g, .faixa canvas { position:absolute; left:0; right:0; pointer-events:none; }
+  .faixa .natal-fl { inset:0; z-index:1; } .faixa canvas { top:0; width:100%; height:100%; z-index:1; } .faixa .natal-g { top:0; z-index:2; }
+  .faixa h1 { position:relative; z-index:3; margin:0; padding:60px 20px 0; color:#fff; font-size:15px; letter-spacing:3px; text-transform:uppercase; text-align:center; font-weight:700; opacity:.9; }
   .cartao { max-width:460px; margin:-80px auto 24px; background:#fff; border-radius:18px; box-shadow:0 10px 30px rgba(0,0,0,.12); padding:22px 20px 26px; position:relative; z-index:2; }
   .logos { display:flex; align-items:center; justify-content:center; gap:12px; padding-bottom:16px; border-bottom:4px solid var(--teal); }
   .logos img { display:block; }
@@ -70,7 +72,7 @@ var LOGO_PREV = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA4QAAADVCAMAAAA4q
 </style>
 </head>
 <body>
-  <div class="faixa"><h1>Festa de Fim de Ano</h1></div>
+  <div class="faixa"><div class="natal-fl" id="natalFl"></div><canvas id="natalNeve"></canvas><div class="natal-g" id="natalG"></div><h1>Festa de Fim de Ano</h1></div>
 
   <div class="cartao">
     <div class="logos">
@@ -207,7 +209,7 @@ var Som = (function () {
 /* ===== Confete em canvas ===== */
 var Confete = (function () {
   var cv, cx, pecas = [], rodando = false;
-  var CORES = ['#00817B', '#2FB3AC', '#939283', '#F07A1E', '#2A5FA5', '#FFFFFF', '#FFD166'];
+  var CORES = ['#00817B', '#2FB3AC', '#013f3c', '#939283', '#FFFFFF', '#FFFFFF', '#BFEDE9'];
   function prep() {
     if (cv) return;
     cv = document.createElement('canvas');
@@ -256,6 +258,186 @@ var Confete = (function () {
       if (!rodando) { rodando = true; requestAnimationFrame(loop); }
     }
   };
+})();
+
+/* ===== Enfeites de Natal nas cores da marca (teal, cinza e branco) ===== */
+var Natal = (function () {
+  var VERDES = ['#013f3c', '#00544f', '#006b66', '#00817B', '#0a8f88'];
+  var seq = 0;
+  function r(a, b) { return a + Math.random() * (b - a); }
+  function f(n) { return Math.round(n * 10) / 10; }
+
+  var DEFS =
+    '<radialGradient id="nbTeal" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#5fd0c9"/><stop offset=".45" stop-color="#00817B"/><stop offset="1" stop-color="#013f3c"/></radialGradient>' +
+    '<radialGradient id="nbBranco" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#eef5f4"/><stop offset="1" stop-color="#b7c9c7"/></radialGradient>' +
+    '<radialGradient id="nbCinza" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#f7f7f2"/><stop offset=".5" stop-color="#b9b8aa"/><stop offset="1" stop-color="#6f6e63"/></radialGradient>';
+
+  /** Floco de neve (SVG) com 6 braços. */
+  function floco(x, y, tam, cor, op, giro) {
+    var s = '', a, i, br = tam * 0.32;
+    for (i = 0; i < 6; i++) {
+      a = (giro || 0) + i * Math.PI / 3;
+      var cx = Math.cos(a), sy = Math.sin(a);
+      s += 'M' + f(x) + ' ' + f(y) + 'L' + f(x + cx * tam) + ' ' + f(y + sy * tam);
+      [0.45, 0.72].forEach(function (k) {
+        var px = x + cx * tam * k, py = y + sy * tam * k, b = br * (k === 0.45 ? 1 : 0.7);
+        s += 'M' + f(px + Math.cos(a + 2.4) * b) + ' ' + f(py + Math.sin(a + 2.4) * b) + 'L' + f(px) + ' ' + f(py) +
+             'L' + f(px + Math.cos(a - 2.4) * b) + ' ' + f(py + Math.sin(a - 2.4) * b);
+      });
+    }
+    return '<path d="' + s + '" stroke="' + (cor || '#fff') + '" stroke-width="' + f(Math.max(1, tam / 9)) +
+      '" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="' + (op == null ? 0.8 : op) + '"/>';
+  }
+
+  /** Bola de Natal pendurada em (x, yGancho), com fio de comprimento "fio". */
+  function bola(x, yGancho, fio, raio, tipo) {
+    var id = 'nc' + (++seq), cy = yGancho + fio + raio * 1.15;
+    var grad = tipo === 'teal' ? 'nbTeal' : tipo === 'cinza' ? 'nbCinza' : 'nbBranco';
+    var s = '<line x1="' + f(x) + '" y1="' + f(yGancho) + '" x2="' + f(x) + '" y2="' + f(cy - raio) + '" stroke="#939283" stroke-width="1.4"/>';
+    s += '<rect x="' + f(x - raio * 0.28) + '" y="' + f(cy - raio * 1.18) + '" width="' + f(raio * 0.56) + '" height="' + f(raio * 0.32) + '" rx="' + f(raio * 0.08) + '" fill="#939283"/>';
+    s += '<circle cx="' + f(x) + '" cy="' + f(cy) + '" r="' + f(raio) + '" fill="url(#' + grad + ')"/>';
+    // faixa decorativa
+    s += '<clipPath id="' + id + '"><circle cx="' + f(x) + '" cy="' + f(cy) + '" r="' + f(raio) + '"/></clipPath><g clip-path="url(#' + id + ')">';
+    if (tipo === 'branco') {
+      var z = 'M' + f(x - raio) + ' ' + f(cy);
+      for (var i = 0; i <= 8; i++) z += 'L' + f(x - raio + i * raio / 4) + ' ' + f(cy + (i % 2 ? -raio * 0.16 : raio * 0.16));
+      s += '<path d="' + z + '" stroke="#00817B" stroke-width="' + f(raio * 0.16) + '" fill="none"/>';
+    } else if (tipo === 'teal') {
+      s += '<rect x="' + f(x - raio) + '" y="' + f(cy - raio * 0.1) + '" width="' + f(raio * 2) + '" height="' + f(raio * 0.2) + '" fill="#ffffff" opacity=".85"/>';
+      s += floco(x, cy + raio * 0.48, raio * 0.22, '#fff', 0.9);
+      s += floco(x, cy - raio * 0.5, raio * 0.22, '#fff', 0.9);
+    } else {
+      s += '<rect x="' + f(x - raio) + '" y="' + f(cy - raio * 0.32) + '" width="' + f(raio * 2) + '" height="' + f(raio * 0.12) + '" fill="#00817B"/>';
+      s += '<rect x="' + f(x - raio) + '" y="' + f(cy + raio * 0.2) + '" width="' + f(raio * 2) + '" height="' + f(raio * 0.12) + '" fill="#00817B"/>';
+    }
+    s += '</g><ellipse cx="' + f(x - raio * 0.35) + '" cy="' + f(cy - raio * 0.38) + '" rx="' + f(raio * 0.22) + '" ry="' + f(raio * 0.13) + '" fill="#fff" opacity=".7" transform="rotate(-35 ' + f(x - raio * 0.35) + ' ' + f(cy - raio * 0.38) + ')"/>';
+    return s;
+  }
+
+  /** Estrela de 5 pontas. */
+  function estrela(x, y, R, cor, op) {
+    var p = '';
+    for (var i = 0; i < 10; i++) {
+      var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? R * 0.42 : R;
+      p += (i ? 'L' : 'M') + f(x + Math.cos(a) * rr) + ' ' + f(y + Math.sin(a) * rr);
+    }
+    return '<path d="' + p + 'Z" fill="' + (cor || '#fff') + '" opacity="' + (op == null ? 1 : op) + '"/>';
+  }
+
+  /** Ramos de pinheiro ao longo de uma curva: pontos [[x,y],...]. */
+  var ESCUROS = ['#012e2c', '#013f3c', '#00544f'];
+  var CLAROS = ['#006b66', '#00817B', '#0a8f88', '#2FB3AC'];
+  function ramos(pts, agulha, densidade) {
+    return camada(pts, agulha * 1.15, densidade * 0.9, ESCUROS) + camada(pts, agulha * 0.85, densidade * 0.8, CLAROS);
+  }
+  function camada(pts, agulha, densidade, VERDES) {
+    var caminhos = VERDES.map(function () { return ''; });
+    for (var k = 0; k < pts.length - 1; k++) {
+      var a = pts[k], b = pts[k + 1];
+      var dx = b[0] - a[0], dy = b[1] - a[1], comp = Math.sqrt(dx * dx + dy * dy);
+      var n = Math.round(comp * densidade);
+      for (var i = 0; i < n; i++) {
+        var t = Math.random(), x = a[0] + dx * t + r(-agulha * .3, agulha * .3), y = a[1] + dy * t + r(-agulha * .3, agulha * .3);
+        var ang = r(0, Math.PI * 2), len = r(agulha * .45, agulha);
+        var c = Math.floor(Math.random() * VERDES.length);
+        caminhos[c] += 'M' + f(x) + ' ' + f(y) + 'l' + f(Math.cos(ang) * len) + ' ' + f(Math.sin(ang) * len);
+      }
+    }
+    return caminhos.map(function (d, i) {
+      return d ? '<path d="' + d + '" stroke="' + VERDES[i] + '" stroke-width="' + f(Math.max(1.3, agulha / 8)) + '" stroke-linecap="round" fill="none"/>' : '';
+    }).join('');
+  }
+
+  /**
+   * Guirlanda com bolas penduradas, na largura W (px).
+   * opts: vaos, flecha (caimento), agulha (tamanho das folhas), raio (bolas), y (altura dos ganchos)
+   */
+  function guirlanda(W, opts) {
+    opts = opts || {};
+    var vaos = opts.vaos || Math.max(2, Math.round(W / 330));
+    var y0 = opts.y == null ? 4 : opts.y, flecha = opts.flecha || 34, ag = opts.agulha || 16;
+    var raio = opts.raio || 15, passo = W / vaos;
+    var tipos = ['teal', 'branco', 'cinza'];
+    var verde = '', enfeite = '', maxY = 0;
+    for (var v = 0; v < vaos; v++) {
+      var pts = [];
+      for (var i = 0; i <= 24; i++) {
+        var t = i / 24;
+        pts.push([v * passo + t * passo, y0 + flecha * 4 * t * (1 - t)]);
+      }
+      verde += ramos(pts, ag, opts.densidade || 1.9);
+      // bolas penduradas no meio do vão
+      var xm = (v + 0.5) * passo, ym = y0 + flecha;
+      var fio = (v % 2 ? 0.9 : 0.35) * raio * 2.2 + ag * 0.4;
+      enfeite += bola(xm, ym, fio, raio, tipos[v % 3]);
+      enfeite += bola(xm - passo * 0.2, y0 + flecha * 0.62, ag * 0.5, raio * 0.62, tipos[(v + 1) % 3]);
+      enfeite += bola(xm + passo * 0.2, y0 + flecha * 0.62, ag * 0.5, raio * 0.62, tipos[(v + 2) % 3]);
+      maxY = Math.max(maxY, ym + fio + raio * 2.5);
+    }
+    // cachos nos ganchos: estrela branca
+    for (var g = 0; g <= vaos; g++) {
+      verde += ramos([[g * passo - ag, y0], [g * passo + ag, y0]], ag * 1.15, 3);
+      enfeite += estrela(g * passo, y0 + ag * 0.2, ag * 0.75, '#ffffff', 0.95);
+    }
+    var H = Math.ceil(maxY + 4);
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="display:block;overflow:visible">' +
+      '<defs>' + DEFS + '</defs>' + verde + enfeite + '</svg>';
+  }
+
+  /** Flocos espalhados num retângulo W x H (sem sobrepor muito). */
+  function flocos(W, H, qtd, tamMin, tamMax, op) {
+    var s = '';
+    for (var i = 0; i < qtd; i++) {
+      s += floco(r(0, W), r(0, H), r(tamMin, tamMax), '#fff', r(op * 0.5, op), r(0, 1));
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="display:block">' + s + '</svg>';
+  }
+
+  /** Montes de neve (ondas brancas) para a base de uma área. */
+  function monte(W, H, cor, op) {
+    var d = 'M0 ' + H + 'L0 ' + f(H * 0.55);
+    var n = Math.max(3, Math.round(W / 220));
+    for (var i = 0; i < n; i++) {
+      var x0 = i * W / n, x1 = (i + 1) * W / n, h = H * r(0.05, 0.4);
+      d += 'Q' + f((x0 + x1) / 2) + ' ' + f(h) + ' ' + f(x1) + ' ' + f(H * r(0.45, 0.6));
+    }
+    d += 'L' + W + ' ' + H + 'Z';
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" style="display:block"><path d="' + d + '" fill="' + (cor || '#fff') + '" opacity="' + (op == null ? 1 : op) + '"/></svg>';
+  }
+
+  /** Neve caindo num <canvas> que ocupa o elemento pai. */
+  function neve(cv, qtd) {
+    var cx = cv.getContext('2d'), p = [], W = 0, H = 0;
+    function tam() {
+      var dpr = window.devicePixelRatio || 1;
+      W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    tam(); window.addEventListener('resize', tam);
+    for (var i = 0; i < (qtd || 120); i++) p.push({ x: r(0, W), y: r(0, H), raio: r(0.8, 3.2), v: r(0.3, 1.2), o: r(0, 6.28), a: r(0.35, 0.9) });
+    (function loop() {
+      cx.clearRect(0, 0, W, H);
+      p.forEach(function (q) {
+        q.y += q.v; q.o += 0.01; q.x += Math.sin(q.o) * 0.35;
+        if (q.y > H + 5) { q.y = -5; q.x = r(0, W); }
+        cx.globalAlpha = q.a; cx.fillStyle = '#fff';
+        cx.beginPath(); cx.arc(q.x, q.y, q.raio, 0, 6.283); cx.fill();
+      });
+      requestAnimationFrame(loop);
+    })();
+  }
+
+  return { guirlanda: guirlanda, flocos: flocos, floco: floco, monte: monte, neve: neve, estrela: estrela };
+})();
+
+(function () {
+  function desenhar() {
+    var fx = document.querySelector('.faixa'), W = fx.clientWidth, H = fx.clientHeight;
+    document.getElementById('natalFl').innerHTML = Natal.flocos(W, H, Math.round(W / 45), 6, 15, 0.3);
+    document.getElementById('natalG').innerHTML = Natal.guirlanda(W, { vaos: Math.max(2, Math.round(W / 200)), flecha: 18, agulha: 12, raio: 9, y: 0 });
+  }
+  function iniciar() { desenhar(); Natal.neve(document.getElementById('natalNeve'), 45); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+  var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(desenhar, 200); });
 })();
 </script>
 <script>
